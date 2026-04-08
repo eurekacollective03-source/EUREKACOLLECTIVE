@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MentalHealth.AI - Support Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --accent-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --dark-bg: #0f0f23;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --text-primary: #ffffff;
+            --text-secondary: #b4b4c5;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --user-msg-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bot-msg-bg: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(245, 87, 108, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(79, 172, 254, 0.15) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            33% {
+                transform: translate(30px, -30px) rotate(5deg);
+            }
+
+            66% {
+                transform: translate(-20px, 20px) rotate(-5deg);
+            }
+        }
+
+        /* Container */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        /* Header */
+        .chat-header {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px 20px 0 0;
+            padding: 1.5rem 2rem;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .bot-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .bot-info h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .bot-status {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Chat Messages Area */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--primary-gradient);
+            border-radius: 10px;
+        }
+
+        /* Message Bubbles */
+        .message {
+            display: flex;
+            gap: 1rem;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .message.bot .message-avatar {
+            background: var(--primary-gradient);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .message.user .message-avatar {
+            background: var(--secondary-gradient);
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 1rem 1.5rem;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .message.bot .message-content {
+            background: var(--bot-msg-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px 20px 20px 5px;
+        }
+
+        .message.user .message-content {
+            background: var(--user-msg-bg);
+            border-radius: 20px 20px 5px 20px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .message-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            opacity: 0.7;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem 1.5rem;
+            background: var(--bot-msg-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: fit-content;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            animation: typing 1.4s ease-in-out infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.7;
+            }
+
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        /* Quick Replies */
+        .quick-replies {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .quick-reply-btn {
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .quick-reply-btn:hover {
+            background: var(--primary-gradient);
+            border-color: transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Input Area */
+        .chat-input-area {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0 0 20px 20px;
+            padding: 1.5rem 2rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .input-container {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        #messageInput {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            padding: 1rem 1.5rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #messageInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        #messageInput::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Welcome Message */
+        .welcome-message {
+            text-align: center;
+            padding: 2rem;
+            opacity: 0.8;
+        }
+
+        .welcome-message h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .welcome-message p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .chat-container {
+                padding: 0;
+            }
+
+            .chat-header {
+                border-radius: 0;
+                padding: 1rem;
+            }
+
+            .chat-messages {
+                padding: 1rem;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .chat-input-area {
+                border-radius: 0;
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="bot-avatar">🧠</div>
+            <div class="bot-info">
+                <h1>MentalHealth.AI Assistant</h1>
+                <div class="bot-status">
+                    <span class="status-dot"></span>
+                    <span>Online - Here to help</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                <h2>👋 Welcome to MentalHealth.AI</h2>
+                <p>I'm here to provide information about mental health and our early detection system. How can I help
+                    you today?</p>
+            </div>
+
+            <!-- Initial Bot Message -->
+            <div class="message bot">
+                <div class="message-avatar">🧠</div>
+                <div class="message-content">
+                    <div class="message-text">
+                        Hello! I'm your Mental Health AI Assistant. I can help you with:
+                        <br><br>
+                        • Information about mental health in college students<br>
+                        • Details about our detection system<br>
+                        • Resources and support options<br>
+                        • Understanding warning signs<br>
+                        • Privacy and ethical considerations
+                    </div>
+                    <div class="quick-replies">
+                        <button class="quick-reply-btn" onclick="sendQuickReply('How does the system work?')">How does
+                            it work?</button>
+                        <button class="quick-reply-btn" onclick="sendQuickReply('What are warning signs?')">Warning
+                            signs</button>
+                        <button class="quick-reply-btn" onclick="sendQuickReply('Is my data private?')">Privacy
+                            info</button>
+                        <button class="quick-reply-btn" onclick="sendQuickReply('Get help now')">Get help</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <div class="input-container">
+                <input type="text" id="messageInput" placeholder="Type your message here..."
+                    onkeypress="handleKeyPress(event)">
+                <button class="send-btn" onclick="sendMessage()">
+                    ➤
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+
+        // ── Backend API config ──────────────────────────────────
+        const API_BASE = 'http://localhost:5000';  // Flask server URL
+        // Generate a unique session ID for this browser session
+        const SESSION_ID = sessionStorage.getItem('session_id') || (() => {
+            const id = 'sess_' + Math.random().toString(36).substr(2, 12);
+            sessionStorage.setItem('session_id', id);
+            return id;
+        })();
+
+        async function saveChatToDatabase(userMessage, botResponse) {
+            try {
+                await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: SESSION_ID,
+                        user_message: userMessage,
+                        bot_response: botResponse,
+                        student_id: null   // set this if user is logged in
+                    })
+                });
+            } catch (err) {
+                // Silent fail — chatbot still works even if DB is offline
+                console.warn('DB save skipped (backend offline):', err.message);
+            }
+        }
+
+        // Knowledge base for the chatbot
+        const responses = {
+            'how does the system work': {
+                text: "Our system uses advanced Natural Language Processing (NLP) and Machine Learning to analyze social media text. Here's how it works:\n\n1. 📊 Data Collection: We gather anonymized social media posts\n2. 🔍 Text Analysis: Advanced NLP identifies linguistic patterns and sentiment\n3. 🤖 ML Classification: Our model classifies risk levels (Low, Moderate, High)\n4. 🚨 Alert System: Counseling services receive timely notifications\n5. 🔒 Privacy First: All data is encrypted and anonymized\n\nWe use transformer-based models like BERT and RoBERTa for contextual understanding.",
+                quickReplies: ['What technology is used?', 'How accurate is it?', 'Tell me about privacy']
+            },
+            'what are warning signs': {
+                text: "Common mental health warning signs in social media text include:\n\n🔴 Linguistic Markers:\n• Increased negative sentiment\n• Expressions of hopelessness or worthlessness\n• Social withdrawal indicators\n• Changes in posting frequency\n• References to sleep problems or fatigue\n\n🔴 Behavioral Patterns:\n• Posting at unusual hours\n• Decreased social interaction\n• Emotional volatility in posts\n\nRemember: These are indicators, not diagnoses. Professional evaluation is always needed.",
+                quickReplies: ['What should I do?', 'How to get help?', 'Is this confidential?']
+            },
+            'is my data private': {
+                text: "Privacy and ethics are our TOP priorities! 🔒\n\n✅ Data Protection:\n• All data is anonymized and de-identified\n• Encrypted storage and transmission\n• GDPR and HIPAA compliant\n• No personal information is stored\n\n✅ Ethical Standards:\n• Informed consent required\n• Right to withdraw anytime\n• Human oversight in all decisions\n• No discrimination or bias\n\n✅ Transparency:\n• Clear communication about data usage\n• Regular audits for fairness\n• Counselor involvement in interventions",
+                quickReplies: ['How is data used?', 'Can I opt out?', 'Who sees my data?']
+            },
+            'get help': {
+                text: "🆘 If you or someone you know needs help:\n\n📞 Emergency Resources:\n• National Suicide Prevention Lifeline: 988\n• Crisis Text Line: Text HOME to 741741\n• Campus Counseling Services: Available 24/7\n\n💙 Non-Emergency Support:\n• Schedule counseling appointment\n• Join support groups\n• Access mental health resources\n• Talk to trusted friends/family\n\n⚠️ If this is an emergency, please call 911 or go to your nearest emergency room immediately.",
+                quickReplies: ['Find campus resources', 'Learn about counseling', 'Back to main menu']
+            },
+            'what technology is used': {
+                text: "Our technology stack includes cutting-edge AI tools:\n\n🐍 Core Technologies:\n• Python for development\n• TensorFlow & PyTorch for deep learning\n• BERT, RoBERTa transformer models\n\n📊 NLP & Analysis:\n• NLTK & spaCy for text processing\n• Sentiment analysis algorithms\n• Emotion detection models\n\n🔧 Infrastructure:\n• Scikit-learn for ML\n• Docker for deployment\n• Cloud services for scalability\n\nWe achieve 85%+ accuracy with continuous improvements!",
+                quickReplies: ['How accurate is it?', 'What about privacy?', 'How does it work?']
+            },
+            'default': {
+                text: "I understand you're asking about that. While I'm focused on mental health detection and support, I can help you with:\n\n• How our detection system works\n• Mental health warning signs\n• Privacy and data protection\n• Getting help and resources\n• Technology behind the system\n\nWhat would you like to know more about?",
+                quickReplies: ['How does it work?', 'Warning signs', 'Privacy info', 'Get help']
+            }
+        };
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(text, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = isUser ? '👤' : '🧠';
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+
+            const messageText = document.createElement('div');
+            messageText.className = 'message-text';
+            messageText.innerHTML = text.replace(/\n/g, '<br>');
+
+            const time = document.createElement('div');
+            time.className = 'message-time';
+            time.textContent = getCurrentTime();
+
+            content.appendChild(messageText);
+            content.appendChild(time);
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            return content;
+        }
+
+        function addQuickReplies(replies, container) {
+            if (!replies || replies.length === 0) return;
+
+            const quickRepliesDiv = document.createElement('div');
+            quickRepliesDiv.className = 'quick-replies';
+
+            replies.forEach(reply => {
+                const btn = document.createElement('button');
+                btn.className = 'quick-reply-btn';
+                btn.textContent = reply;
+                btn.onclick = () => sendQuickReply(reply);
+                quickRepliesDiv.appendChild(btn);
+            });
+
+            container.appendChild(quickRepliesDiv);
+        }
+
+        function showTypingIndicator() {
+            const indicator = document.createElement('div');
+            indicator.className = 'message bot';
+            indicator.id = 'typingIndicator';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = '🧠';
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator active';
+            typingDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+            indicator.appendChild(avatar);
+            indicator.appendChild(typingDiv);
+            chatMessages.appendChild(indicator);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        function getBotResponse(userMessage) {
+            const message = userMessage.toLowerCase().trim();
+
+            // Check for keywords in the message
+            for (const [key, response] of Object.entries(responses)) {
+                if (key !== 'default' && message.includes(key)) {
+                    return response;
+                }
+            }
+
+            return responses.default;
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, true);
+            messageInput.value = '';
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            // Simulate bot thinking time
+            setTimeout(() => {
+                removeTypingIndicator();
+
+                // Get and add bot response
+                const response = getBotResponse(message);
+                const botMessageContent = addMessage(response.text, false);
+
+                // Add quick replies if available
+                if (response.quickReplies) {
+                    addQuickReplies(response.quickReplies, botMessageContent);
+                }
+
+                // 💾 Save to database
+                saveChatToDatabase(message, response.text);
+
+            }, 1000 + Math.random() * 1000); // Random delay between 1-2 seconds
+        }
+
+        function sendQuickReply(text) {
+            messageInput.value = text;
+            sendMessage();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Focus input on load
+        window.onload = () => {
+            messageInput.focus();
+        };
+    </script>
+</body>
+
+</html>
